@@ -1,0 +1,32 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "${mod_license}"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
+authors = "${mod_authors}"
+description = '''
+Renders structure bounding boxes in the world, BBOR-style. The server scans
+loaded chunks for structures and sends their boxes to clients that have the
+mod installed; press the toggle key (default: B) to show or hide them.
+
+Vanilla / non-modded clients can still connect — the network channel is
+optional and they simply won't receive boxes.
+'''
+
+# --- Dependencies ---
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.1.2,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.1.2,26.2)"
+ordering = "NONE"
+side = "BOTH"

@@ -1,0 +1,15 @@
+# Gradle
+.gradle/
+build/
+# IDEs
+.idea/
+*.iml
+.vscode/
+.eclipse/
+# NeoForge ModDev generated runs
+run/
+runs/
+# Local dev launch logs
+run_client_console*.log
+# Local tooling
+.claude/

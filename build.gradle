@@ -1,0 +1,87 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    // Minecraft 26.1 requires Java 25. Gradle will auto-download it via the
+    // foojay toolchain resolver if you don't have it installed.
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+repositories {
+    mavenCentral()
+}
+
+neoForge {
+    // NeoForge version comes from gradle.properties. Uses official Mojang
+    // mappings by default, so no extra mappings setup is needed.
+    version = neo_version
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replacements = [
+        mod_id      : mod_id,
+        mod_version : mod_version,
+        mod_name    : mod_name,
+        mod_authors : mod_authors,
+        mod_license : mod_license,
+        neo_version : neo_version,
+        minecraft_version: minecraft_version,
+    ]
+    inputs.properties(replacements)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand(replacements)
+    }
+}
+
+// --- Auto-deploy: copy the built jar into the local Modrinth instance ---
+// Override the destination by adding `modrinthModsDir=...` to gradle.properties
+// or passing `-PmodrinthModsDir=...` (use forward slashes).
+def modrinthModsDir = providers.gradleProperty('modrinthModsDir').getOrElse(
+        'C:/Users/esequ/AppData/Roaming/ModrinthApp/profiles/NeoForge 26.1.2 1.0.0/mods')
+
+tasks.register('deployToModrinth', Copy) {
+    description = 'Copies the built mod jar into the local Modrinth instance mods folder.'
+    group = 'build'
+    from tasks.named('jar')          // also makes this depend on `jar`
+    into modrinthModsDir
+    // Only deploy when the instance actually exists, so the build stays portable.
+    onlyIf {
+        boolean exists = file(modrinthModsDir).parentFile?.exists()
+        if (!exists) {
+            logger.lifecycle("deployToModrinth: instance folder not found, skipping (${modrinthModsDir}).")
+        }
+        return exists
+    }
+    doLast {
+        logger.lifecycle("deployToModrinth: installed ${mod_id}-${mod_version}.jar -> ${modrinthModsDir}")
+    }
+}
+
+// Run the deploy automatically at the end of every `build`.
+tasks.named('build').configure {
+    finalizedBy 'deployToModrinth'
+}
