@@ -91,15 +91,19 @@ tasks.named('build').configure {
 // CHANGELOG [Unreleased] section to the new version, commits, tags `vX.Y.Z`, and
 // pushes — which triggers the GitHub Actions release workflow.
 //   Flags: -PdryRun (compute + log only, no writes/git), -Pforce (allow off `main`).
+// NOTE: coerce every arg to a real String — a Groovy GString in the command list
+// makes ProcessBuilder.start() throw ArrayStoreException (toArray(new String[])).
 def runGit = { List<String> gitArgs ->
-    def proc = new ProcessBuilder(['git'] + gitArgs).directory(projectDir).inheritIO().start()
+    def cmd = (['git'] + gitArgs)*.toString()
+    def proc = new ProcessBuilder(cmd).directory(projectDir).inheritIO().start()
     if (proc.waitFor() != 0) {
         throw new GradleException("git ${gitArgs.join(' ')} failed")
     }
 }
 
 def gitOutput = { List<String> gitArgs ->
-    def proc = new ProcessBuilder(['git'] + gitArgs).directory(projectDir).start()
+    def cmd = (['git'] + gitArgs)*.toString()
+    def proc = new ProcessBuilder(cmd).directory(projectDir).start()
     def out = proc.inputStream.text.trim()
     proc.waitFor()
     return out
