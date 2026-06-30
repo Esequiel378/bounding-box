@@ -1,3 +1,33 @@
 {
-  "key.bbox.toggle": "Toggle Structure Boxes"
+  "key.category.bbox.overlays": "Bounding Box Outlines",
+
+  "key.bbox.toggle_boxes": "Toggle Structure Boxes",
+  "key.bbox.toggle_sphere": "Toggle Spawn Sphere",
+  "key.bbox.lock_sphere": "Lock/Unlock Spawn Sphere Center",
+  "key.bbox.toggle_light": "Toggle Light Overlay",
+  "key.bbox.open_config": "Open Config Menu",
+
+  "bbox.configuration.title": "Bounding Box Outlines",
+
+  "bbox.configuration.structureBoxes": "Structure Boxes",
+  "bbox.configuration.spawnSphere": "Spawn Sphere",
+  "bbox.configuration.lightOverlay": "Light Overlay",
+
+  "bbox.configuration.enabled": "Enabled",
+  "bbox.configuration.mainColor": "Structure Box Color",
+  "bbox.configuration.pieceColor": "Piece Box Color",
+  "bbox.configuration.outlineMode": "Outline Detail",
+  "bbox.configuration.labelMode": "Label Detail",
+  "bbox.configuration.radius": "Radius",
+  "bbox.configuration.segments": "Wireframe Density",
+  "bbox.configuration.color": "Sphere Color",
+  "bbox.configuration.scanRadius": "Scan Radius",
+  "bbox.configuration.spawnThreshold": "Spawn Light Threshold",
+  "bbox.configuration.rescanTicks": "Rescan Interval (ticks)",
+  "bbox.configuration.showNumbers": "Show Light Numbers (vs crosses)",
+  "bbox.configuration.colorAlways": "Color: Spawns Anytime",
+  "bbox.configuration.colorNight": "Color: Spawns at Night",
+  "bbox.configuration.colorSafe": "Color: Safe (numbers mode)",
+  "bbox.configuration.scanIntervalTicks": "Scan Interval (ticks)",
+  "bbox.configuration.maxScanRadiusChunks": "Max Scan Radius (chunks)"
 }

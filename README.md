@@ -1,18 +1,25 @@
 # Bounding Box Outlines
 
-A NeoForge mod for **Minecraft 26.1.2** that renders **structure bounding boxes**
-in the world — the whole-structure box plus every individual piece (rooms,
-jigsaw pieces), with optional floating labels. Think [BBOR](https://modrinth.com/mod/bbor),
-but server-authoritative and built for the 2026 (26.1) game.
+A MiniHUD-style info-overlay NeoForge mod for **Minecraft 26.1.2**, with three
+independently toggleable overlays:
 
-Because it runs on **both the server and the client**, it works for *any*
-structure — including datapack/overhaul structures (e.g. Dungeons & Taverns) —
-without needing the world seed.
+1. **Structure boxes** — the whole-structure box plus every piece (rooms, jigsaw
+   pieces) with optional floating labels. Server-authoritative (like
+   [BBOR](https://modrinth.com/mod/bbor)) so it works for *any* structure —
+   including datapack/overhaul structures (e.g. Dungeons & Taverns) — without the
+   world seed. Default key **B**.
+2. **Spawn sphere** — a wireframe sphere (default 128-block mob despawn range)
+   centered on you, lockable to a fixed point. Client-side. Default key **K**
+   (lock: **]**).
+3. **Light overlay** — marks hostile-mob-spawnable blocks near you (red = any
+   time, yellow = night only) as cheap colored crosses or numeric light values.
+   Client-side, with a cached scan. Default key **F7**.
 
-- **Server** scans loaded chunks near each player and sends the boxes + names.
-- **Client** renders outlines + labels, with an in-game config menu and a
-  toggle key (default **B**).
-- Non-modded clients can still connect (the network channel is optional).
+Each overlay has its own enable flag + config section + keybind, all editable in
+the in-game config menu (Mods → Bounding Box Outlines → Config). The structure
+overlay needs the mod on **both** server and client; the sphere and light
+overlays are client-only. Non-modded clients can still connect (the structure
+network channel is optional).
 
 | | |
 |---|---|
@@ -84,23 +91,38 @@ ServerTickEvent.Post (every scanIntervalTicks)
        .getTemplateLocation(), else piece type)
   └─ send StructureBoxesPayload (optional channel; only to players who have it)
 
-Client: ClientPayloadHandler → ClientBoxStore (latest snapshot)
-  └─ RenderLevelStageEvent.AfterTranslucentBlocks → ClientGameEvents:
-     pass 1 outlines (filtered by outlineMode) → endBatch
-     pass 2 labels  (filtered by labelMode, distance-culled) → endBatch
+Client: ClientPayloadHandler → ClientBoxStore (latest structure-box snapshot)
+  └─ ClientGameEvents (orchestrator):
+     onClientTick: 4 keybinds → OverlayToggles.flip(config flag); drives
+                   LightScanner.maybeRescan (tick thread, cached)
+     onRenderLevel (RenderLevelStageEvent.AfterTranslucentBlocks):
+        pass 1 LINES: structure boxes + spawn sphere + light crosses → endBatch
+        pass 2 TEXT:  structure labels + light numbers → endBatch
+        (overlays never interleave lines/text or call endBatch themselves)
 ```
+
+Overlay enable state lives in the CLIENT config (one `BooleanValue` each); keybinds
+flip it via `OverlayToggles.flip` (`set()`+`save()`, guarded by `CLIENT_SPEC.isLoaded()`),
+so keybind and config screen share one source of truth. Spawn sphere + light
+overlay are pure client-side (no server packet). Light scanning is cached on the
+tick thread and only re-runs on block-boundary crossing or after `rescanTicks`.
 
 **Repo map**
 
 | Path | Purpose |
 |---|---|
-| `src/main/java/com/bbox/BoundingBoxMod.java` | `@Mod` entry: configs, network channel (dist-guarded), in-game config screen |
-| `src/main/java/com/bbox/Config.java` | CLIENT + SERVER specs; `Detail` enum (OFF/STRUCTURES/ROOMS/ALL) |
-| `src/main/java/com/bbox/net/StructureBoxesPayload.java` | Server→client packet: list of boxes (AABB + main flag + label) |
-| `src/main/java/com/bbox/server/StructureScanner.java` | Server scan + label computation |
-| `src/main/java/com/bbox/client/ClientGameEvents.java` | Outline + label rendering, toggle key handling |
-| `src/main/java/com/bbox/client/ClientBoxStore.java` | Latest received boxes + visibility flag |
-| `src/main/java/com/bbox/client/Keybinds.java` | Toggle keybind |
+| `client/ClientGameEvents.java` | Orchestrator: keybinds, light-scan trigger, two-pass render of all overlays |
+| `client/overlay/RenderUtil.java` | `addLine` (raw line segment) + `drawBillboardLabel` |
+| `client/overlay/OverlayToggles.java` | Keybind ⇆ config `BooleanValue` bridge |
+| `client/overlay/SpawnSphereRenderer.java` | Cached wireframe sphere + lock state |
+| `client/overlay/LightScanner.java` | Cached spawnable-block scan (tick thread) |
+| `client/overlay/LightOverlayRenderer.java` | Light markers (crosses) / numbers |
+| `client/ClientBoxStore.java` | Latest received structure boxes |
+| `client/Keybinds.java` | 4 keybinds (boxes B, sphere K, lock ], light F7) |
+| `Config.java` | CLIENT (sectioned per overlay) + SERVER specs; `Detail` enum |
+| `net/StructureBoxesPayload.java` | Server→client packet (AABB + main flag + label) |
+| `server/StructureScanner.java` | Server scan + label computation |
+| `BoundingBoxMod.java` | `@Mod` entry: configs, network channel, in-game config screen |
 | `build.gradle` | ModDevGradle 2.0.141; `disableRecompilation`; `deployToModrinth` task |
 
 ---
@@ -130,18 +152,22 @@ build if you like; not required (the dependency range is `[26.1.2,)`).
 
 ## Configure
 
-**Toggle key:** Options → Controls → Key Binds → **Misc** → "Toggle Structure Boxes".
+**Keybinds** (Options → Controls → Key Binds → **Misc**, all rebindable):
+Structure boxes **B** · Spawn sphere **K** · Lock sphere center **]** · Light overlay **F7**.
+The two new overlays default to **off** — enable them in the config menu or just press their key.
 
 **In-game menu:** Mods list → **Bounding Box Outlines** → **Config**.
 
-**Client** (`config/bbox-client.toml`):
-- `mainColor` / `pieceColor` — `0xAARRGGBB` box colors.
-- `outlineMode` — which **boxes** to draw (default `ALL`).
-- `labelMode` — which **labels** to draw (default `ROOMS`).
-
-  Both use the same scale, applied independently:
-  `OFF` · `STRUCTURES` (outer box only) · `ROOMS` (structure + named rooms, hides
-  bare `jigsaw` connectors) · `ALL`.
+**Client** (`config/bbox-client.toml`), three sections:
+- `structureBoxes`: `enabled`, `mainColor`/`pieceColor` (0xAARRGGBB), `outlineMode`,
+  `labelMode`. The two modes are independent and each is one of
+  `OFF` · `STRUCTURES` (outer box only) · `ROOMS` (hides bare `jigsaw` connectors) · `ALL`.
+- `spawnSphere`: `enabled`, `radius` (default 128), `segments` (wireframe density),
+  `color`.
+- `lightOverlay`: `enabled`, `radius` (block scan radius), `spawnThreshold`
+  (block-light ≤ this = spawnable; 0 = 1.18+ mechanics), `rescanTicks`,
+  `showNumbers` (false = colored crosses, true = numeric light), `colorAlways`
+  (red), `colorNight` (yellow).
 
 **Server** (`<world>/serverconfig/bbox-server.toml`):
 - `scanIntervalTicks` — rescan cadence (20 = 1/second).

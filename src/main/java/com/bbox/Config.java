@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /**
  * Two configs:
  *  - SERVER: how/what the server scans (per-world).
- *  - CLIENT: how the local player displays boxes + labels.
+ *  - CLIENT: how the local player displays each overlay (boxes, spawn sphere, light).
  *
  * Colors are 0xAARRGGBB.
  */
@@ -13,15 +13,14 @@ public final class Config {
 
     /** How much detail to draw — applied independently to outlines and labels. */
     public enum Detail {
-        /** Nothing. */
         OFF,
-        /** Only the outer structure box/name. */
         STRUCTURES,
-        /** Structure + named room pieces, but skip generic "jigsaw" connectors. */
         ROOMS,
-        /** Every piece, including jigsaw connectors. */
         ALL
     }
+
+    private static final int MIN = Integer.MIN_VALUE;
+    private static final int MAX = Integer.MAX_VALUE;
 
     // --- SERVER ---
     public static final ModConfigSpec SERVER_SPEC;
@@ -30,10 +29,26 @@ public final class Config {
 
     // --- CLIENT ---
     public static final ModConfigSpec CLIENT_SPEC;
+    // structureBoxes
+    public static final ModConfigSpec.BooleanValue BOXES_ENABLED;
     public static final ModConfigSpec.IntValue MAIN_COLOR;
     public static final ModConfigSpec.IntValue PIECE_COLOR;
     public static final ModConfigSpec.EnumValue<Detail> OUTLINE_MODE;
     public static final ModConfigSpec.EnumValue<Detail> LABEL_MODE;
+    // spawnSphere
+    public static final ModConfigSpec.BooleanValue SPHERE_ENABLED;
+    public static final ModConfigSpec.IntValue SPHERE_RADIUS;
+    public static final ModConfigSpec.IntValue SPHERE_SEGMENTS;
+    public static final ModConfigSpec.IntValue SPHERE_COLOR;
+    // lightOverlay
+    public static final ModConfigSpec.BooleanValue LIGHT_ENABLED;
+    public static final ModConfigSpec.IntValue LIGHT_RADIUS;
+    public static final ModConfigSpec.IntValue LIGHT_THRESHOLD;
+    public static final ModConfigSpec.IntValue LIGHT_RESCAN_TICKS;
+    public static final ModConfigSpec.BooleanValue LIGHT_SHOW_NUMBERS;
+    public static final ModConfigSpec.IntValue LIGHT_COLOR_ALWAYS;
+    public static final ModConfigSpec.IntValue LIGHT_COLOR_NIGHT;
+    public static final ModConfigSpec.IntValue LIGHT_COLOR_SAFE;
 
     static {
         ModConfigSpec.Builder s = new ModConfigSpec.Builder();
@@ -47,26 +62,50 @@ public final class Config {
         SERVER_SPEC = s.build();
 
         ModConfigSpec.Builder c = new ModConfigSpec.Builder();
-        MAIN_COLOR = c
-                .comment("Color of the outer structure box (0xAARRGGBB). Default: orange.")
-                .defineInRange("mainColor", 0xFFFFA500, Integer.MIN_VALUE, Integer.MAX_VALUE);
-        PIECE_COLOR = c
-                .comment("Color of the inner piece boxes (0xAARRGGBB). Default: cyan.")
-                .defineInRange("pieceColor", 0xFF40C0FF, Integer.MIN_VALUE, Integer.MAX_VALUE);
-        OUTLINE_MODE = c
-                .comment("Which box outlines to draw:",
-                        "  OFF        = no boxes",
-                        "  STRUCTURES = only the outer structure box",
-                        "  ROOMS      = structure + named rooms (hides 'jigsaw' connectors)",
-                        "  ALL        = every piece, including jigsaw connectors")
+
+        c.push("structureBoxes");
+        BOXES_ENABLED = c.comment("Master toggle for the structure-box overlay (keybind: B).")
+                .define("enabled", true);
+        MAIN_COLOR = c.comment("Color of the outer structure box (0xAARRGGBB). Default: orange.")
+                .defineInRange("mainColor", 0xFFFFA500, MIN, MAX);
+        PIECE_COLOR = c.comment("Color of the inner piece boxes (0xAARRGGBB). Default: cyan.")
+                .defineInRange("pieceColor", 0xFF40C0FF, MIN, MAX);
+        OUTLINE_MODE = c.comment("Which box outlines to draw: OFF, STRUCTURES, ROOMS (hides 'jigsaw' connectors), ALL.")
                 .defineEnum("outlineMode", Detail.ALL);
-        LABEL_MODE = c
-                .comment("Which labels to draw:",
-                        "  OFF        = no labels",
-                        "  STRUCTURES = only the structure name",
-                        "  ROOMS      = structure + named rooms (hides 'jigsaw' connectors)",
-                        "  ALL        = every piece, including jigsaw connectors")
+        LABEL_MODE = c.comment("Which labels to draw: OFF, STRUCTURES, ROOMS (hides 'jigsaw' connectors), ALL.")
                 .defineEnum("labelMode", Detail.ROOMS);
+        c.pop();
+
+        c.push("spawnSphere");
+        SPHERE_ENABLED = c.comment("Toggle the spawn/despawn-range sphere overlay (keybind: K; lock center: ]).")
+                .define("enabled", false);
+        SPHERE_RADIUS = c.comment("Sphere radius in blocks. 128 = vanilla mob despawn range.")
+                .defineInRange("radius", 128, 8, 256);
+        SPHERE_SEGMENTS = c.comment("Wireframe density (higher = smoother sphere, more lines).")
+                .defineInRange("segments", 48, 8, 128);
+        SPHERE_COLOR = c.comment("Sphere line color (0xAARRGGBB). Default: cyan.")
+                .defineInRange("color", 0xFF00FFFF, MIN, MAX);
+        c.pop();
+
+        c.push("lightOverlay");
+        LIGHT_ENABLED = c.comment("Toggle the spawnable-block light overlay (keybind: F7).")
+                .define("enabled", false);
+        LIGHT_RADIUS = c.comment("Horizontal scan radius in blocks around you. Lower = better FPS.")
+                .defineInRange("scanRadius", 24, 4, 64);
+        LIGHT_THRESHOLD = c.comment("Block-light level at or below which mobs can spawn. 0 = 1.18+ mechanics.")
+                .defineInRange("spawnThreshold", 0, 0, 15);
+        LIGHT_RESCAN_TICKS = c.comment("Max ticks between rescans while standing still (also rescans when you move a block).")
+                .defineInRange("rescanTicks", 20, 5, 200);
+        LIGHT_SHOW_NUMBERS = c.comment("false = colored cross markers (cheap); true = numeric light values (text).")
+                .define("showNumbers", false);
+        LIGHT_COLOR_ALWAYS = c.comment("Color for blocks where mobs spawn any time (0xAARRGGBB). Default: red.")
+                .defineInRange("colorAlways", 0xFFFF0000, MIN, MAX);
+        LIGHT_COLOR_NIGHT = c.comment("Color for blocks where mobs spawn only at night (0xAARRGGBB). Default: yellow.")
+                .defineInRange("colorNight", 0xFFFFFF00, MIN, MAX);
+        LIGHT_COLOR_SAFE = c.comment("Numbers mode only: color for lit/safe surfaces where mobs can't spawn. Default: green.")
+                .defineInRange("colorSafe", 0xFF00FF00, MIN, MAX);
+        c.pop();
+
         CLIENT_SPEC = c.build();
     }
 
