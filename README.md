@@ -130,7 +130,7 @@ tick thread and only re-runs on block-boundary crossing or after `rescanTicks`.
 ## Install (users)
 
 1. Build the jar (below) or grab it from [Releases](../../releases) / Modrinth.
-2. Put `bbox-1.0.0.jar` in the `mods/` folder of **both** your NeoForge server
+2. Put `bbox-<version>.jar` in the `mods/` folder of **both** your NeoForge server
    and each client that wants to see boxes. (Singleplayer: just the one instance.)
 3. In-world, press **B** near a structure. A client without the mod simply sees
    nothing — the server skips sending to them.
@@ -141,7 +141,7 @@ The Gradle wrapper provisions Gradle 9.1 and Java 25 automatically:
 
 ```sh
 ./gradlew build            # Windows: .\gradlew.bat build
-# output: build/libs/bbox-1.0.0.jar
+# output: build/libs/bbox-<version>.jar
 # dev runs:
 ./gradlew runClient
 ./gradlew runServer
@@ -149,6 +149,23 @@ The Gradle wrapper provisions Gradle 9.1 and Java 25 automatically:
 
 Set `neo_version` in `gradle.properties` to match your server's exact NeoForge
 build if you like; not required (the dependency range is `[26.1.2,)`).
+
+## Releasing (maintainers)
+
+Version lives in one place: `mod_version` in `gradle.properties`. Cutting a
+release is a single command from `main`:
+
+```sh
+./gradlew bumpMinor        # or bumpPatch / bumpMajor
+```
+
+This bumps `mod_version`, promotes the `CHANGELOG.md` `[Unreleased]` section to the
+new version, commits, creates a `vX.Y.Z` tag, and pushes it. The tag triggers
+`.github/workflows/release.yml`, which builds the jar and publishes a **GitHub
+Release** with the jar attached and that version's changelog section as the notes.
+
+Write the release notes under `## [Unreleased]` in `CHANGELOG.md` **before** bumping.
+Flags: `-PdryRun` (preview the version, no changes) · `-Pforce` (allow off `main`).
 
 ## Configure
 

@@ -1,0 +1,58 @@
+name: Release
+
+# Triggered by pushing a version tag (created by `./gradlew bump*`).
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Build
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build --no-daemon
+
+      - name: Prepare release notes
+        id: notes
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          # Extract this version's section from CHANGELOG.md (between "## [x.y.z]" and the next "## [").
+          # index()-based, so no regex bracket-escaping pitfalls.
+          if [ -f CHANGELOG.md ]; then
+            awk -v ver="$VERSION" '
+              BEGIN { hdr = "## [" ver "]" }
+              index($0, hdr) == 1                 { capture=1; next }
+              capture && index($0, "## [") == 1   { exit }
+              capture                             { print }
+            ' CHANGELOG.md > release-notes.md
+          fi
+          if [ ! -s release-notes.md ]; then
+            printf "Release v%s.\n" "$VERSION" > release-notes.md
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.notes.outputs.version }}"
+          gh release create "$GITHUB_REF_NAME" \
+            "build/libs/bbox-${VERSION}.jar" \
+            --title "v${VERSION}" \
+            --notes-file release-notes.md

@@ -85,3 +85,87 @@ tasks.register('deployToModrinth', Copy) {
 tasks.named('build').configure {
     finalizedBy 'deployToModrinth'
 }
+
+// --- Release: version bump tasks ---
+// `./gradlew bumpPatch|bumpMinor|bumpMajor` bumps mod_version, promotes the
+// CHANGELOG [Unreleased] section to the new version, commits, tags `vX.Y.Z`, and
+// pushes — which triggers the GitHub Actions release workflow.
+//   Flags: -PdryRun (compute + log only, no writes/git), -Pforce (allow off `main`).
+def runGit = { List<String> gitArgs ->
+    def proc = new ProcessBuilder(['git'] + gitArgs).directory(projectDir).inheritIO().start()
+    if (proc.waitFor() != 0) {
+        throw new GradleException("git ${gitArgs.join(' ')} failed")
+    }
+}
+
+def gitOutput = { List<String> gitArgs ->
+    def proc = new ProcessBuilder(['git'] + gitArgs).directory(projectDir).start()
+    def out = proc.inputStream.text.trim()
+    proc.waitFor()
+    return out
+}
+
+def doBump = { String kind ->
+    boolean dry = project.hasProperty('dryRun')
+    boolean force = project.hasProperty('force')
+
+    def branch = gitOutput(['rev-parse', '--abbrev-ref', 'HEAD'])
+    if (branch != 'main' && !force) {
+        throw new GradleException("Refusing to bump on '${branch}'. Run on 'main', or pass -Pforce to override.")
+    }
+
+    def propsFile = file('gradle.properties')
+    def text = propsFile.text
+    def matcher = (text =~ /(?m)^mod_version=(\d+)\.(\d+)\.(\d+)\b.*$/)
+    if (!matcher.find()) {
+        throw new GradleException("Could not find a semver 'mod_version=X.Y.Z' in gradle.properties")
+    }
+    int major = matcher.group(1) as int
+    int minor = matcher.group(2) as int
+    int patch = matcher.group(3) as int
+    switch (kind) {
+        case 'major': major++; minor = 0; patch = 0; break
+        case 'minor': minor++; patch = 0; break
+        default:      patch++
+    }
+    def newVer = "${major}.${minor}.${patch}"
+    def tag = "v${newVer}"
+
+    logger.lifecycle("Bump (${kind}): mod_version ${matcher.group(1)}.${matcher.group(2)}.${matcher.group(3)} -> ${newVer}  (tag ${tag})")
+
+    if (dry) {
+        logger.lifecycle("[dryRun] No files changed, no git run. Would commit + tag ${tag} and push.")
+        return
+    }
+
+    // 1. gradle.properties
+    propsFile.text = text.replaceFirst(/(?m)^mod_version=.*$/, "mod_version=${newVer}")
+
+    // 2. CHANGELOG.md: promote [Unreleased] -> [newVer] - <date>, leave a fresh [Unreleased]
+    def changelog = file('CHANGELOG.md')
+    if (changelog.exists()) {
+        def cl = changelog.text
+        if (cl =~ /(?m)^##\s*\[Unreleased\]/) {
+            def today = java.time.LocalDate.now().toString()
+            cl = cl.replaceFirst(/(?m)^##\s*\[Unreleased\].*$/, "## [Unreleased]\n\n## [${newVer}] - ${today}")
+            changelog.text = cl
+        } else {
+            logger.warn("CHANGELOG.md has no [Unreleased] section; the release notes may be empty.")
+        }
+    }
+
+    runGit(['add', 'gradle.properties', 'CHANGELOG.md'])
+    runGit(['commit', '-m', "chore(release): ${tag}"])
+    runGit(['tag', '-a', tag, '-m', "Release ${tag}"])
+    runGit(['push', 'origin', 'HEAD'])
+    runGit(['push', 'origin', tag])
+    logger.lifecycle("Pushed ${tag}. The GitHub Actions release workflow will build and publish it.")
+}
+
+['Patch', 'Minor', 'Major'].each { kind ->
+    tasks.register("bump${kind}") {
+        group = 'release'
+        description = "Bump the ${kind.toLowerCase()} version, update CHANGELOG, tag, and push (triggers the release)."
+        doLast { doBump(kind.toLowerCase()) }
+    }
+}
