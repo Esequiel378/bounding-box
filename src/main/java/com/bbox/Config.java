@@ -26,6 +26,11 @@ public final class Config {
     public static final ModConfigSpec SERVER_SPEC;
     public static final ModConfigSpec.IntValue SCAN_INTERVAL_TICKS;
     public static final ModConfigSpec.IntValue MAX_SCAN_RADIUS;
+    // farmThroughput (counting is server-side, so window + marker IDs live here)
+    public static final ModConfigSpec.IntValue THROUGHPUT_WINDOW_MINUTES;
+    public static final ModConfigSpec.ConfigValue<String> MARKER_SECOND_ID;
+    public static final ModConfigSpec.ConfigValue<String> MARKER_MINUTE_ID;
+    public static final ModConfigSpec.ConfigValue<String> MARKER_HOUR_ID;
 
     // --- CLIENT ---
     public static final ModConfigSpec CLIENT_SPEC;
@@ -57,6 +62,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue SPAWNER_BOX_COLOR;
     public static final ModConfigSpec.IntValue SPAWNER_SPHERE_COLOR;
     public static final ModConfigSpec.IntValue SPAWNER_SPHERE_SEGMENTS;
+    // farmThroughput (label display is client-side)
+    public static final ModConfigSpec.BooleanValue THROUGHPUT_ENABLED;
+    public static final ModConfigSpec.IntValue THROUGHPUT_RANGE;
 
     static {
         ModConfigSpec.Builder s = new ModConfigSpec.Builder();
@@ -67,6 +75,16 @@ public final class Config {
                 .comment("Max horizontal scan radius in chunks around each player.",
                         "Lower = fewer boxes and much better FPS. Capped by the server view distance.")
                 .defineInRange("maxScanRadiusChunks", 8, 1, 32);
+        s.push("farmThroughput");
+        THROUGHPUT_WINDOW_MINUTES = s
+                .comment("Rolling-window length (minutes) for the live throughput rate.")
+                .defineInRange("rollingWindowMinutes", 5, 1, 60);
+        MARKER_SECOND_ID = s.comment("Block whose placement on a hopper marks it as an items/s tap.")
+                .define("markerSecondId", "minecraft:lime_concrete");
+        MARKER_MINUTE_ID = s.comment("Block that marks an items/min tap.")
+                .define("markerMinuteId", "minecraft:yellow_concrete");
+        MARKER_HOUR_ID = s.comment("Block that marks an items/h tap.")
+                .define("markerHourId", "minecraft:red_concrete");
         SERVER_SPEC = s.build();
 
         ModConfigSpec.Builder c = new ModConfigSpec.Builder();
@@ -129,6 +147,13 @@ public final class Config {
                 .defineInRange("sphereColor", 0xFFB040FF, MIN, MAX);
         SPAWNER_SPHERE_SEGMENTS = c.comment("Activation-sphere wireframe density.")
                 .defineInRange("sphereSegments", 32, 8, 128);
+        c.pop();
+
+        c.push("farmThroughput");
+        THROUGHPUT_ENABLED = c.comment("Show the floating throughput label above marked hoppers.")
+                .define("showLabels", true);
+        THROUGHPUT_RANGE = c.comment("Max distance (blocks) at which throughput labels render.")
+                .defineInRange("labelRange", 48, 8, 128);
         c.pop();
 
         CLIENT_SPEC = c.build();
