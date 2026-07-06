@@ -49,6 +49,14 @@ public final class Config {
     public static final ModConfigSpec.IntValue LIGHT_COLOR_ALWAYS;
     public static final ModConfigSpec.IntValue LIGHT_COLOR_NIGHT;
     public static final ModConfigSpec.IntValue LIGHT_COLOR_SAFE;
+    // spawner
+    public static final ModConfigSpec.BooleanValue SPAWNER_ENABLED;
+    public static final ModConfigSpec.BooleanValue SPAWNER_SHOW_BOX;
+    public static final ModConfigSpec.BooleanValue SPAWNER_SHOW_SPHERE;
+    public static final ModConfigSpec.IntValue SPAWNER_SCAN_RADIUS;
+    public static final ModConfigSpec.IntValue SPAWNER_BOX_COLOR;
+    public static final ModConfigSpec.IntValue SPAWNER_SPHERE_COLOR;
+    public static final ModConfigSpec.IntValue SPAWNER_SPHERE_SEGMENTS;
 
     static {
         ModConfigSpec.Builder s = new ModConfigSpec.Builder();
@@ -104,6 +112,23 @@ public final class Config {
                 .defineInRange("colorNight", 0xFFFFFF00, MIN, MAX);
         LIGHT_COLOR_SAFE = c.comment("Numbers mode only: color for lit/safe surfaces where mobs can't spawn. Default: green.")
                 .defineInRange("colorSafe", 0xFF00FF00, MIN, MAX);
+        c.pop();
+
+        c.push("spawner");
+        SPAWNER_ENABLED = c.comment("Toggle the mob-spawner overlay (spawn box + activation range). Client-side.")
+                .define("enabled", false);
+        SPAWNER_SHOW_BOX = c.comment("Draw the spawn-area box (where mobs appear: +-4 blocks horizontally, +-1 vertically).")
+                .define("showSpawnBox", true);
+        SPAWNER_SHOW_SPHERE = c.comment("Draw the player-activation range sphere (16 blocks — the spawner only runs inside it).")
+                .define("showActivationSphere", true);
+        SPAWNER_SCAN_RADIUS = c.comment("How far (in chunks) to look for spawners around you.")
+                .defineInRange("scanRadiusChunks", 6, 1, 16);
+        SPAWNER_BOX_COLOR = c.comment("Spawn-area box color (0xAARRGGBB). Default: red.")
+                .defineInRange("boxColor", 0xFFFF4040, MIN, MAX);
+        SPAWNER_SPHERE_COLOR = c.comment("Activation-range sphere color (0xAARRGGBB). Default: purple.")
+                .defineInRange("sphereColor", 0xFFB040FF, MIN, MAX);
+        SPAWNER_SPHERE_SEGMENTS = c.comment("Activation-sphere wireframe density.")
+                .defineInRange("sphereSegments", 32, 8, 128);
         c.pop();
 
         CLIENT_SPEC = c.build();

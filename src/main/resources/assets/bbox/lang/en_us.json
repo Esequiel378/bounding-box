@@ -5,6 +5,7 @@
   "key.bbox.toggle_sphere": "Toggle Spawn Sphere",
   "key.bbox.lock_sphere": "Lock/Unlock Spawn Sphere Center",
   "key.bbox.toggle_light": "Toggle Light Overlay",
+  "key.bbox.toggle_spawner": "Toggle Spawner Overlay",
   "key.bbox.open_config": "Open Config Menu",
 
   "bbox.configuration.title": "Bounding Box Outlines",
@@ -12,6 +13,13 @@
   "bbox.configuration.structureBoxes": "Structure Boxes",
   "bbox.configuration.spawnSphere": "Spawn Sphere",
   "bbox.configuration.lightOverlay": "Light Overlay",
+  "bbox.configuration.spawner": "Spawners",
+  "bbox.configuration.showSpawnBox": "Show Spawn Box",
+  "bbox.configuration.showActivationSphere": "Show Activation Sphere",
+  "bbox.configuration.scanRadiusChunks": "Scan Radius (chunks)",
+  "bbox.configuration.boxColor": "Spawn Box Color",
+  "bbox.configuration.sphereColor": "Activation Sphere Color",
+  "bbox.configuration.sphereSegments": "Activation Sphere Density",
 
   "bbox.configuration.enabled": "Enabled",
   "bbox.configuration.mainColor": "Structure Box Color",

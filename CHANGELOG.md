@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Spawner overlay** — for each nearby mob spawner, draws the mob spawn-area box
+  (±4 blocks) and the 16-block player-activation range sphere. Fully client-side
+  (spawner block entities are synced), so it works for player-placed spawners too.
+  Individually toggleable/configurable. (toggle: **J**)
+
 ## [1.1.0] - 2026-06-30
 
 ### Added

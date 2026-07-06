@@ -7,6 +7,8 @@ import com.bbox.client.overlay.LightScanner;
 import com.bbox.client.overlay.OverlayToggles;
 import com.bbox.client.overlay.RenderUtil;
 import com.bbox.client.overlay.SpawnSphereRenderer;
+import com.bbox.client.overlay.SpawnerOverlayRenderer;
+import com.bbox.client.overlay.SpawnerScanner;
 import com.bbox.net.StructureBoxesPayload;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -16,6 +18,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -49,13 +52,22 @@ public final class ClientGameEvents {
         while (Keybinds.TOGGLE_LIGHT.consumeClick()) {
             OverlayToggles.flip(Config.LIGHT_ENABLED);
         }
+        while (Keybinds.TOGGLE_SPAWNER.consumeClick()) {
+            OverlayToggles.flip(Config.SPAWNER_ENABLED);
+        }
         while (Keybinds.OPEN_CONFIG.consumeClick()) {
             ClientModEvents.openConfigScreen();
         }
 
-        // Light scan runs on the tick thread (never per frame) and only when needed.
-        if (Config.LIGHT_ENABLED.get() && mc.level != null && mc.player != null) {
-            LightScanner.maybeRescan(mc.level, mc.player.blockPosition());
+        // Scans run on the tick thread (never per frame) and only when needed.
+        if (mc.level != null && mc.player != null) {
+            BlockPos playerPos = mc.player.blockPosition();
+            if (Config.LIGHT_ENABLED.get()) {
+                LightScanner.maybeRescan(mc.level, playerPos);
+            }
+            if (Config.SPAWNER_ENABLED.get()) {
+                SpawnerScanner.maybeRescan(mc.level, playerPos);
+            }
         }
     }
 
@@ -66,7 +78,8 @@ public final class ClientGameEvents {
         boolean boxesOn = Config.BOXES_ENABLED.get();
         boolean sphereOn = Config.SPHERE_ENABLED.get();
         boolean lightOn = Config.LIGHT_ENABLED.get();
-        if (!boxesOn && !sphereOn && !lightOn) {
+        boolean spawnerOn = Config.SPAWNER_ENABLED.get();
+        if (!boxesOn && !sphereOn && !lightOn && !spawnerOn) {
             return;
         }
 
@@ -100,6 +113,9 @@ public final class ClientGameEvents {
         }
         if (lightOn && !Config.LIGHT_SHOW_NUMBERS.get()) {
             LightOverlayRenderer.renderMarkers(pose, lines, cam, LightScanner.snapshot());
+        }
+        if (spawnerOn) {
+            SpawnerOverlayRenderer.render(pose, lines, cam, SpawnerScanner.snapshot());
         }
         buffers.endBatch();
 
