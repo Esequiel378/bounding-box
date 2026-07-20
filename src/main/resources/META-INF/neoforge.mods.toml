@@ -2,6 +2,10 @@ modLoader = "javafml"
 loaderVersion = "[4,)"
 license = "${mod_license}"
 
+# Server-side hopper counting for the farm throughput overlay.
+[[mixins]]
+config = "bbox.mixins.json"
+
 [[mods]]
 modId = "${mod_id}"
 version = "${mod_version}"

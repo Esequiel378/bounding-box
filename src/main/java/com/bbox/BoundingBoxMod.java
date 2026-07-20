@@ -17,6 +17,9 @@ public class BoundingBoxMod {
 
     public BoundingBoxMod(IEventBus modBus, ModContainer modContainer) {
         modBus.addListener(this::registerPayloads);
+        // Marker block IDs are configurable; drop the resolved cache on any (re)load.
+        modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent event) ->
+                com.bbox.server.ThroughputTracker.invalidateMarkers());
         modContainer.registerConfig(ModConfig.Type.SERVER, Config.SERVER_SPEC);
         modContainer.registerConfig(ModConfig.Type.CLIENT, Config.CLIENT_SPEC);
 
@@ -40,12 +43,20 @@ public class BoundingBoxMod {
                     StructureBoxesPayload.TYPE,
                     StructureBoxesPayload.STREAM_CODEC,
                     com.bbox.client.ClientPayloadHandler::handle);
+            registrar.playToClient(
+                    com.bbox.net.ThroughputPayload.TYPE,
+                    com.bbox.net.ThroughputPayload.STREAM_CODEC,
+                    com.bbox.client.ClientPayloadHandler::handleThroughput);
         } else {
             // The server must still register the channel so it is allowed to SEND.
-            // It never receives this payload, so the handler is a no-op.
+            // It never receives these payloads, so the handlers are no-ops.
             registrar.playToClient(
                     StructureBoxesPayload.TYPE,
                     StructureBoxesPayload.STREAM_CODEC,
+                    (payload, context) -> {});
+            registrar.playToClient(
+                    com.bbox.net.ThroughputPayload.TYPE,
+                    com.bbox.net.ThroughputPayload.STREAM_CODEC,
                     (payload, context) -> {});
         }
     }

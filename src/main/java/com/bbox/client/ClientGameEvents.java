@@ -9,6 +9,7 @@ import com.bbox.client.overlay.RenderUtil;
 import com.bbox.client.overlay.SpawnSphereRenderer;
 import com.bbox.client.overlay.SpawnerOverlayRenderer;
 import com.bbox.client.overlay.SpawnerScanner;
+import com.bbox.client.overlay.ThroughputLabelRenderer;
 import com.bbox.net.StructureBoxesPayload;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -79,7 +80,8 @@ public final class ClientGameEvents {
         boolean sphereOn = Config.SPHERE_ENABLED.get();
         boolean lightOn = Config.LIGHT_ENABLED.get();
         boolean spawnerOn = Config.SPAWNER_ENABLED.get();
-        if (!boxesOn && !sphereOn && !lightOn && !spawnerOn) {
+        boolean throughputOn = Config.THROUGHPUT_ENABLED.get();
+        if (!boxesOn && !sphereOn && !lightOn && !spawnerOn && !throughputOn) {
             return;
         }
 
@@ -123,7 +125,8 @@ public final class ClientGameEvents {
         Config.Detail labelMode = Config.LABEL_MODE.get();
         boolean boxLabels = boxesOn && labelMode != Config.Detail.OFF;
         boolean lightNumbers = lightOn && Config.LIGHT_SHOW_NUMBERS.get();
-        if (boxLabels || lightNumbers) {
+        boolean throughputLabels = throughputOn && !ClientThroughputStore.snapshot().isEmpty();
+        if (boxLabels || lightNumbers || throughputLabels) {
             Font font = mc.font;
             if (boxLabels) {
                 for (StructureBoxesPayload.Box b : boxes) {
@@ -145,6 +148,10 @@ public final class ClientGameEvents {
             if (lightNumbers) {
                 LightOverlayRenderer.renderNumbers(font, buffers, pose, camOrientation, cam,
                         LightScanner.snapshot());
+            }
+            if (throughputLabels) {
+                ThroughputLabelRenderer.render(font, buffers, pose, camOrientation, cam,
+                        ClientThroughputStore.snapshot());
             }
             buffers.endBatch();
         }
