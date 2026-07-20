@@ -19,6 +19,7 @@ public final class SpawnSphereRenderer {
         if (locked) {
             lockedCenter = playerPos;
         }
+        VoxelSphereGeometry.invalidate();
     }
 
     public static boolean isLocked() {
@@ -36,10 +37,23 @@ public final class SpawnSphereRenderer {
     }
 
     public static void render(PoseStack pose, VertexConsumer lines, Vec3 cam, Vec3 center) {
-        float[] segs = SphereGeometry.get(Config.SPHERE_RADIUS.get(), Config.SPHERE_SEGMENTS.get());
-        SphereGeometry.render(pose, lines,
-                center.x - cam.x, center.y - cam.y, center.z - cam.z,
-                segs, Config.SPHERE_COLOR.get());
+        int radius = Config.SPHERE_RADIUS.get();
+        int color = Config.SPHERE_COLOR.get();
+        Config.SphereStyle style = Config.SPHERE_STYLE.get();
+
+        // Wireframe: the overall shape, visible from any distance.
+        if (style != Config.SphereStyle.BLOCKS) {
+            float[] segs = SphereGeometry.get(radius, Config.SPHERE_SEGMENTS.get());
+            SphereGeometry.render(pose, lines,
+                    center.x - cam.x, center.y - cam.y, center.z - cam.z,
+                    segs, color);
+        }
+
+        // Block shell: exact in/out, but only the patch near the camera.
+        if (style != Config.SphereStyle.LINES) {
+            VoxelSphereGeometry.render(pose, lines, cam, center,
+                    radius, Config.SPHERE_BLOCK_DISTANCE.get(), color);
+        }
     }
 
     private SpawnSphereRenderer() {}

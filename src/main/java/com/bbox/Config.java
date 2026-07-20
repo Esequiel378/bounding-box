@@ -19,6 +19,18 @@ public final class Config {
         ALL
     }
 
+    /** How the spawn sphere is drawn. */
+    public enum SphereStyle {
+        /** Smooth wireframe (latitude rings + meridians). Cheap, shows the shape. */
+        LINES,
+        /** Outlines the actual blocks on the boundary, so you can see exactly which
+         *  block is in range and which is out. Only drawn near the camera. */
+        BLOCKS,
+        /** Both: the wireframe gives you the overall shape from anywhere, and the block
+         *  shell fades in for exact in/out once you get near the boundary. */
+        BOTH
+    }
+
     private static final int MIN = Integer.MIN_VALUE;
     private static final int MAX = Integer.MAX_VALUE;
 
@@ -38,7 +50,9 @@ public final class Config {
     // spawnSphere
     public static final ModConfigSpec.BooleanValue SPHERE_ENABLED;
     public static final ModConfigSpec.IntValue SPHERE_RADIUS;
+    public static final ModConfigSpec.EnumValue<SphereStyle> SPHERE_STYLE;
     public static final ModConfigSpec.IntValue SPHERE_SEGMENTS;
+    public static final ModConfigSpec.IntValue SPHERE_BLOCK_DISTANCE;
     public static final ModConfigSpec.IntValue SPHERE_COLOR;
     // lightOverlay
     public static final ModConfigSpec.BooleanValue LIGHT_ENABLED;
@@ -89,8 +103,21 @@ public final class Config {
                 .define("enabled", false);
         SPHERE_RADIUS = c.comment("Sphere radius in blocks. 128 = vanilla mob despawn range.")
                 .defineInRange("radius", 128, 8, 256);
-        SPHERE_SEGMENTS = c.comment("Wireframe density (higher = smoother sphere, more lines).")
+        SPHERE_STYLE = c.comment("How to draw the sphere:",
+                        "  LINES  = smooth wireframe (cheap, shows the overall shape).",
+                        "  BLOCKS = outlines the actual blocks on the boundary, so you can see",
+                        "           exactly which block is in range and which is out. Only the",
+                        "           part near you is drawn (see blockDrawDistance), so you will",
+                        "           see nothing until you walk out to the boundary.",
+                        "  BOTH   = wireframe for the overall shape from anywhere, plus the block",
+                        "           shell once you get close. Recommended if BLOCKS feels invisible.")
+                .defineEnum("style", SphereStyle.LINES);
+        SPHERE_SEGMENTS = c.comment("LINES style only: wireframe density (higher = smoother sphere, more lines).")
                 .defineInRange("segments", 48, 8, 128);
+        SPHERE_BLOCK_DISTANCE = c.comment("BLOCKS style only: how far from you (in blocks) to draw the block shell.",
+                        "The full 128-radius shell is ~200k blocks, so only the nearby patch is drawn.",
+                        "Higher = see more of the boundary at once, but costs more FPS.")
+                .defineInRange("blockDrawDistance", 24, 4, 64);
         SPHERE_COLOR = c.comment("Sphere line color (0xAARRGGBB). Default: cyan.")
                 .defineInRange("color", 0xFF00FFFF, MIN, MAX);
         c.pop();

@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Block-accurate spawn sphere** — new **Shape Style** option for the spawn sphere:
+  - `LINES` — the existing smooth wireframe (unchanged default).
+  - `BLOCKS` — outlines the *actual blocks* sitting on the boundary, so you can tell
+    exactly which block is inside the radius and which is outside.
+  - `BOTH` — wireframe for the overall shape from any distance, plus the block shell
+    once you get near the boundary.
+- **Block Shell Draw Distance** option (default 24) controlling how much of the block
+  shell is drawn around you. The full 128-radius shell is ~200k blocks, so only the
+  patch near the camera is built; it is cached and rebuilt only when you cross into a
+  new block, not every frame.
+
 ## [1.2.0] - 2026-07-06
 
 ### Added
