@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Mod author metadata was still the `YourName` placeholder; it now reads `Esequiel378`
+  (shown in the in-game mod list).
+
 ## [1.3.0] - 2026-07-19
 
 ### Added
