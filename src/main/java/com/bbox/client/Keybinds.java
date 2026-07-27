@@ -31,6 +31,9 @@ public final class Keybinds {
     public static final KeyMapping TOGGLE_SPAWNER = new KeyMapping(
             "key.bbox.toggle_spawner", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
 
+    public static final KeyMapping TOGGLE_BEACON = new KeyMapping(
+            "key.bbox.toggle_beacon", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
+
     public static final KeyMapping OPEN_CONFIG = new KeyMapping(
             "key.bbox.open_config", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6, CATEGORY);
 

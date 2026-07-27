@@ -6,6 +6,7 @@
   "key.bbox.lock_sphere": "Lock/Unlock Spawn Sphere Center",
   "key.bbox.toggle_light": "Toggle Light Overlay",
   "key.bbox.toggle_spawner": "Toggle Spawner Overlay",
+  "key.bbox.toggle_beacon": "Toggle Beacon Range Overlay",
   "key.bbox.open_config": "Open Config Menu",
 
   "bbox.configuration.title": "Bounding Box Outlines",
@@ -14,6 +15,10 @@
   "bbox.configuration.spawnSphere": "Spawn Sphere",
   "bbox.configuration.lightOverlay": "Light Overlay",
   "bbox.configuration.spawner": "Spawners",
+  "bbox.configuration.beacon": "Beacon Range",
+  "bbox.configuration.beaconColor": "Beacon AoE Color",
+  "bbox.configuration.fullColumn": "Full Column Height",
+  "bbox.configuration.gridSpacing": "Grid Spacing (blocks)",
   "bbox.configuration.showSpawnBox": "Show Spawn Box",
   "bbox.configuration.showActivationSphere": "Show Activation Sphere",
   "bbox.configuration.scanRadiusChunks": "Scan Radius (chunks)",
