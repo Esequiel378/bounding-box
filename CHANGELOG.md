@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-07-27
+
 ### Added
 - **Beacon range overlay** — for each nearby beacon, draws its actual area of effect:
   a square column extending `range` blocks horizontally (`range = level × 10 + 10`,
