@@ -71,6 +71,12 @@ public final class Config {
     public static final ModConfigSpec.IntValue SPAWNER_BOX_COLOR;
     public static final ModConfigSpec.IntValue SPAWNER_SPHERE_COLOR;
     public static final ModConfigSpec.IntValue SPAWNER_SPHERE_SEGMENTS;
+    // beacon
+    public static final ModConfigSpec.BooleanValue BEACON_ENABLED;
+    public static final ModConfigSpec.IntValue BEACON_SCAN_RADIUS;
+    public static final ModConfigSpec.IntValue BEACON_COLOR;
+    public static final ModConfigSpec.BooleanValue BEACON_FULL_COLUMN;
+    public static final ModConfigSpec.IntValue BEACON_GRID_SPACING;
 
     static {
         ModConfigSpec.Builder s = new ModConfigSpec.Builder();
@@ -156,6 +162,21 @@ public final class Config {
                 .defineInRange("sphereColor", 0xFFB040FF, MIN, MAX);
         SPAWNER_SPHERE_SEGMENTS = c.comment("Activation-sphere wireframe density.")
                 .defineInRange("sphereSegments", 32, 8, 128);
+        c.pop();
+
+        c.push("beacon");
+        BEACON_ENABLED = c.comment("Toggle the beacon area-of-effect overlay (keybind: G). Client-side.")
+                .define("enabled", false);
+        BEACON_SCAN_RADIUS = c.comment("How far (in chunks) to look for beacons around you.")
+                .defineInRange("scanRadiusChunks", 6, 1, 16);
+        BEACON_COLOR = c.comment("Beacon area-of-effect box color (0xAARRGGBB). Default: pale cyan.")
+                .defineInRange("beaconColor", 0xFF80F0FF, MIN, MAX);
+        BEACON_FULL_COLUMN = c.comment("true = draw the true effect column (up to the world ceiling, as the game applies it).",
+                        "false = draw a compact +-range cube around the beacon (easier to read the footprint).")
+                .define("fullColumn", true);
+        BEACON_GRID_SPACING = c.comment("Spacing (in blocks) of the grid drawn on the boundary walls, F3+G style.",
+                        "Lower = denser grid (easier to gauge distance, more lines). 1 = every block.")
+                .defineInRange("gridSpacing", 10, 1, 16);
         c.pop();
 
         CLIENT_SPEC = c.build();

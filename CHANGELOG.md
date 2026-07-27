@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Beacon range overlay** — for each nearby beacon, draws its actual area of effect:
+  a square column extending `range` blocks horizontally (`range = level × 10 + 10`,
+  so 20–50 by pyramid level) and, by default, up to the world ceiling — exactly the
+  region the game applies effects to. The pyramid level (and thus range) is computed
+  from the blocks client-side, so it works for any beacon you can see. Drawn as a
+  grid mesh on the boundary walls (F3+G chunk-border style) so the edge stays legible
+  from inside the area. Toggle with **G**; configurable color, scan radius, grid
+  spacing, and a `fullColumn` option to draw a compact ±range cube instead of the
+  full-height column. Client-side.
+
 ## [1.3.1] - 2026-07-20
 
 ### Fixed

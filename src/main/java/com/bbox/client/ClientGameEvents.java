@@ -2,6 +2,8 @@ package com.bbox.client;
 
 import com.bbox.BoundingBoxMod;
 import com.bbox.Config;
+import com.bbox.client.overlay.BeaconOverlayRenderer;
+import com.bbox.client.overlay.BeaconScanner;
 import com.bbox.client.overlay.LightOverlayRenderer;
 import com.bbox.client.overlay.LightScanner;
 import com.bbox.client.overlay.OverlayToggles;
@@ -55,6 +57,9 @@ public final class ClientGameEvents {
         while (Keybinds.TOGGLE_SPAWNER.consumeClick()) {
             OverlayToggles.flip(Config.SPAWNER_ENABLED);
         }
+        while (Keybinds.TOGGLE_BEACON.consumeClick()) {
+            OverlayToggles.flip(Config.BEACON_ENABLED);
+        }
         while (Keybinds.OPEN_CONFIG.consumeClick()) {
             ClientModEvents.openConfigScreen();
         }
@@ -68,6 +73,9 @@ public final class ClientGameEvents {
             if (Config.SPAWNER_ENABLED.get()) {
                 SpawnerScanner.maybeRescan(mc.level, playerPos);
             }
+            if (Config.BEACON_ENABLED.get()) {
+                BeaconScanner.maybeRescan(mc.level, playerPos);
+            }
         }
     }
 
@@ -79,7 +87,8 @@ public final class ClientGameEvents {
         boolean sphereOn = Config.SPHERE_ENABLED.get();
         boolean lightOn = Config.LIGHT_ENABLED.get();
         boolean spawnerOn = Config.SPAWNER_ENABLED.get();
-        if (!boxesOn && !sphereOn && !lightOn && !spawnerOn) {
+        boolean beaconOn = Config.BEACON_ENABLED.get();
+        if (!boxesOn && !sphereOn && !lightOn && !spawnerOn && !beaconOn) {
             return;
         }
 
@@ -116,6 +125,9 @@ public final class ClientGameEvents {
         }
         if (spawnerOn) {
             SpawnerOverlayRenderer.render(pose, lines, cam, SpawnerScanner.snapshot());
+        }
+        if (beaconOn) {
+            BeaconOverlayRenderer.render(pose, lines, cam, BeaconScanner.snapshot());
         }
         buffers.endBatch();
 
