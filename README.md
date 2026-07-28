@@ -1,6 +1,6 @@
 # Bounding Box Outlines
 
-A MiniHUD-style info-overlay NeoForge mod for **Minecraft 26.1.2**, with three
+A MiniHUD-style info-overlay NeoForge mod for **Minecraft 26.1.2**, with five
 independently toggleable overlays:
 
 1. **Structure boxes** — the whole-structure box plus every piece (rooms, jigsaw
@@ -14,11 +14,18 @@ independently toggleable overlays:
 3. **Light overlay** — marks hostile-mob-spawnable blocks near you (red = any
    time, yellow = night only) as cheap colored crosses or numeric light values.
    Client-side, with a cached scan. Default key **F7**.
+4. **Mob spawner** — for every spawner near you: the spawn-area box (±4 blocks
+   horizontally, ±1 vertically) and the 16-block player-activation sphere.
+   Client-side. Default key **J**.
+5. **Beacon area of effect** — the range the beacon's effects actually cover,
+   either as the true effect column up to the world ceiling or as a compact
+   cube, with an F3+G-style grid on the boundary walls. Client-side. Default
+   key **G**.
 
 Each overlay has its own enable flag + config section + keybind, all editable in
 the in-game config menu (Mods → Bounding Box Outlines → Config). The structure
-overlay needs the mod on **both** server and client; the sphere and light
-overlays are client-only. Non-modded clients can still connect (the structure
+overlay needs the mod on **both** server and client; the sphere, light, spawner
+and beacon overlays are client-only. Non-modded clients can still connect (the structure
 network channel is optional).
 
 | | |
@@ -93,19 +100,22 @@ ServerTickEvent.Post (every scanIntervalTicks)
 
 Client: ClientPayloadHandler → ClientBoxStore (latest structure-box snapshot)
   └─ ClientGameEvents (orchestrator):
-     onClientTick: 4 keybinds → OverlayToggles.flip(config flag); drives
-                   LightScanner.maybeRescan (tick thread, cached)
+     onClientTick: overlay keybinds → OverlayToggles.flip(config flag); drives
+                   LightScanner / SpawnerScanner / BeaconScanner .maybeRescan
+                   (tick thread, cached)
      onRenderLevel (RenderLevelStageEvent.AfterTranslucentBlocks):
-        pass 1 LINES: structure boxes + spawn sphere + light crosses → endBatch
+        pass 1 LINES: structure boxes + spawn sphere + light crosses
+                      + spawner boxes/spheres + beacon volumes → endBatch
         pass 2 TEXT:  structure labels + light numbers → endBatch
         (overlays never interleave lines/text or call endBatch themselves)
 ```
 
 Overlay enable state lives in the CLIENT config (one `BooleanValue` each); keybinds
 flip it via `OverlayToggles.flip` (`set()`+`save()`, guarded by `CLIENT_SPEC.isLoaded()`),
-so keybind and config screen share one source of truth. Spawn sphere + light
-overlay are pure client-side (no server packet). Light scanning is cached on the
-tick thread and only re-runs on block-boundary crossing or after `rescanTicks`.
+so keybind and config screen share one source of truth. Every overlay except the
+structure boxes is pure client-side (no server packet). The light, spawner and
+beacon scans are cached on the tick thread and only re-run on block-boundary
+crossing or after their rescan interval.
 
 **Repo map**
 
@@ -117,8 +127,14 @@ tick thread and only re-runs on block-boundary crossing or after `rescanTicks`.
 | `client/overlay/SpawnSphereRenderer.java` | Cached wireframe sphere + lock state |
 | `client/overlay/LightScanner.java` | Cached spawnable-block scan (tick thread) |
 | `client/overlay/LightOverlayRenderer.java` | Light markers (crosses) / numbers |
+| `client/overlay/SpawnerScanner.java` | Cached nearby-spawner scan (tick thread) |
+| `client/overlay/SpawnerOverlayRenderer.java` | Spawn-area box + activation sphere |
+| `client/overlay/BeaconScanner.java` | Cached nearby-beacon scan + pyramid-level → range |
+| `client/overlay/BeaconOverlayRenderer.java` | Beacon effect volume + boundary-wall grid |
+| `client/overlay/SphereGeometry.java` | Smooth wireframe sphere point cache |
+| `client/overlay/VoxelSphereGeometry.java` | Block-accurate ("voxel") sphere shell |
 | `client/ClientBoxStore.java` | Latest received structure boxes |
-| `client/Keybinds.java` | 4 keybinds (boxes B, sphere K, lock ], light F7) |
+| `client/Keybinds.java` | Keybinds (boxes B, sphere K, lock ], light F7, spawner J, beacon G, config F6) |
 | `Config.java` | CLIENT (sectioned per overlay) + SERVER specs; `Detail` enum |
 | `net/StructureBoxesPayload.java` | Server→client packet (AABB + main flag + label) |
 | `server/StructureScanner.java` | Server scan + label computation |
@@ -169,13 +185,15 @@ Flags: `-PdryRun` (preview the version, no changes) · `-Pforce` (allow off `mai
 
 ## Configure
 
-**Keybinds** (Options → Controls → Key Binds → **Misc**, all rebindable):
-Structure boxes **B** · Spawn sphere **K** · Lock sphere center **]** · Light overlay **F7**.
-The two new overlays default to **off** — enable them in the config menu or just press their key.
+**Keybinds** (Options → Controls → Key Binds → **Bounding Box Outlines**, all rebindable):
+Structure boxes **B** · Spawn sphere **K** · Lock sphere center **]** · Light overlay **F7** ·
+Mob spawner **J** · Beacon area of effect **G** · Open config screen **F6**.
+Every overlay except the structure boxes defaults to **off** — enable it in the config menu
+or just press its key.
 
 **In-game menu:** Mods list → **Bounding Box Outlines** → **Config**.
 
-**Client** (`config/bbox-client.toml`), three sections:
+**Client** (`config/bbox-client.toml`), one section per overlay:
 - `structureBoxes`: `enabled`, `mainColor`/`pieceColor` (0xAARRGGBB), `outlineMode`,
   `labelMode`. The two modes are independent and each is one of
   `OFF` · `STRUCTURES` (outer box only) · `ROOMS` (hides bare `jigsaw` connectors) · `ALL`.
@@ -185,6 +203,12 @@ The two new overlays default to **off** — enable them in the config menu or ju
   (block-light ≤ this = spawnable; 0 = 1.18+ mechanics), `rescanTicks`,
   `showNumbers` (false = colored crosses, true = numeric light), `colorAlways`
   (red), `colorNight` (yellow).
+- `spawner`: `enabled`, `showSpawnBox`, `showActivationSphere`,
+  `scanRadiusChunks` (default 6), `boxColor` (red), `sphereColor` (purple),
+  `sphereSegments`.
+- `beacon`: `enabled`, `scanRadiusChunks` (default 6), `beaconColor` (pale cyan),
+  `fullColumn` (true = true effect column up to the world ceiling, false = compact
+  ±range cube), `gridSpacing` (boundary-wall grid, in blocks; 1 = every block).
 
 **Server** (`<world>/serverconfig/bbox-server.toml`):
 - `scanIntervalTicks` — rescan cadence (20 = 1/second).
