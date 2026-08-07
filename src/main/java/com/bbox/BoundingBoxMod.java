@@ -1,6 +1,8 @@
 package com.bbox;
 
+import com.bbox.net.PlaceBlockPayload;
 import com.bbox.net.StructureBoxesPayload;
+import com.bbox.server.ServerPayloadHandler;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -48,5 +50,14 @@ public class BoundingBoxMod {
                     StructureBoxesPayload.STREAM_CODEC,
                     (payload, context) -> {});
         }
+
+        // Client -> server: place a block at a sphere-shell cell. The real handler runs on
+        // whichever side hosts the world (dedicated OR the client's integrated server), and
+        // ServerPayloadHandler only references common classes, so it links safely on both.
+        // Registering it here also lets the client SEND the payload.
+        registrar.playToServer(
+                PlaceBlockPayload.TYPE,
+                PlaceBlockPayload.STREAM_CODEC,
+                ServerPayloadHandler::handlePlace);
     }
 }

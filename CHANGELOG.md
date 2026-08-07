@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Sphere easy place** — a toggle (keybind **V**, or config) that makes normal right-click
+  place the held block onto the spawn sphere's block shell, Litematica-style: aim at the shell
+  (even over empty air) and hold right-click to build the sphere out of real blocks. Targets
+  the exact shell cell your crosshair is on — the same cells the `BLOCKS`/`BOTH` render draws.
+  - **Mid-air placement supported** via a server-authoritative placement packet, so a shell
+    cell with no supporting neighbour still fills. **Requires the mod on the server.** The
+    server enforces range/replaceable/can-survive checks and charges survival players a block.
+  - Right-click is only intercepted while you're actually aiming at a shell cell within reach;
+    aim away or stand far from the sphere and normal placement/interaction is untouched.
+- **Persistent sphere lock** — the locked sphere center is saved to disk
+  (`config/bbox-sphere-lock.json`) and restored on login, so you don't re-place it each session.
+
 ## [1.4.0] - 2026-07-27
 
 ### Added

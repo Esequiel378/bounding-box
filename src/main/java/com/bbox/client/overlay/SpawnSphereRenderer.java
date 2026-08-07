@@ -11,25 +11,46 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class SpawnSphereRenderer {
 
+    private static boolean loaded = false;
     private static boolean locked = true;          // locked (static) by default
     private static Vec3 lockedCenter = null;        // captured lazily on first render / on lock
 
+    /** Restore the persisted lock state on first use, so the pinned center survives logins. */
+    private static void ensureLoaded() {
+        if (loaded) {
+            return;
+        }
+        loaded = true;
+        com.bbox.client.SphereLockData.Saved s = com.bbox.client.SphereLockData.load();
+        if (s != null) {
+            locked = s.locked();
+            if (s.hasCenter()) {
+                lockedCenter = new Vec3(s.x(), s.y(), s.z());
+            }
+        }
+    }
+
     public static void toggleLock(Vec3 playerPos) {
+        ensureLoaded();
         locked = !locked;
         if (locked) {
             lockedCenter = playerPos;
         }
         VoxelSphereGeometry.invalidate();
+        com.bbox.client.SphereLockData.save(locked, lockedCenter);
     }
 
     public static boolean isLocked() {
+        ensureLoaded();
         return locked;
     }
 
     public static Vec3 centerFor(Vec3 playerPos) {
+        ensureLoaded();
         if (locked) {
             if (lockedCenter == null) {
                 lockedCenter = playerPos; // first time the sphere shows, pin it here
+                com.bbox.client.SphereLockData.save(locked, lockedCenter);
             }
             return lockedCenter;
         }

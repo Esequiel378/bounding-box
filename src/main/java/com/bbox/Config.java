@@ -49,6 +49,7 @@ public final class Config {
     public static final ModConfigSpec.EnumValue<Detail> LABEL_MODE;
     // spawnSphere
     public static final ModConfigSpec.BooleanValue SPHERE_ENABLED;
+    public static final ModConfigSpec.BooleanValue SPHERE_EASY_PLACE;
     public static final ModConfigSpec.IntValue SPHERE_RADIUS;
     public static final ModConfigSpec.EnumValue<SphereStyle> SPHERE_STYLE;
     public static final ModConfigSpec.IntValue SPHERE_SEGMENTS;
@@ -107,6 +108,10 @@ public final class Config {
         c.push("spawnSphere");
         SPHERE_ENABLED = c.comment("Toggle the spawn/despawn-range sphere overlay (keybind: K; lock center: ]).")
                 .define("enabled", false);
+        SPHERE_EASY_PLACE = c.comment("Easy place: when on, hold right-click to place the held block onto the",
+                        "sphere's block shell you're looking at (Litematica-style). Toggle: V.",
+                        "Right-click is unaffected when you're not aiming at the shell.")
+                .define("easyPlace", false);
         SPHERE_RADIUS = c.comment("Sphere radius in blocks. 128 = vanilla mob despawn range.")
                 .defineInRange("radius", 128, 8, 256);
         SPHERE_STYLE = c.comment("How to draw the sphere:",

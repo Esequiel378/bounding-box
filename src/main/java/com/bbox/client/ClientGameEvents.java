@@ -17,6 +17,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -29,6 +30,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Quaternionf;
 
@@ -60,8 +62,23 @@ public final class ClientGameEvents {
         while (Keybinds.TOGGLE_BEACON.consumeClick()) {
             OverlayToggles.flip(Config.BEACON_ENABLED);
         }
+        while (Keybinds.TOGGLE_SPHERE_PLACE.consumeClick()) {
+            OverlayToggles.flip(Config.SPHERE_EASY_PLACE);
+            if (mc.player != null) {
+                boolean on = Config.SPHERE_EASY_PLACE.get();
+                String note = on && !Config.SPHERE_ENABLED.get() ? " (enable the sphere with K)" : "";
+                mc.player.sendOverlayMessage(
+                        Component.literal("Sphere Easy Place: " + (on ? "ON" : "OFF") + note));
+            }
+        }
         while (Keybinds.OPEN_CONFIG.consumeClick()) {
             ClientModEvents.openConfigScreen();
+        }
+
+        // Easy place: while the mode is on and vanilla use is held, place onto the sphere shell.
+        SphereEasyPlace.tickCooldown();
+        if (Config.SPHERE_ENABLED.get() && Config.SPHERE_EASY_PLACE.get() && mc.options.keyUse.isDown()) {
+            SphereEasyPlace.tryPlaceHeld(mc);
         }
 
         // Scans run on the tick thread (never per frame) and only when needed.
@@ -76,6 +93,22 @@ public final class ClientGameEvents {
             if (Config.BEACON_ENABLED.get()) {
                 BeaconScanner.maybeRescan(mc.level, playerPos);
             }
+        }
+    }
+
+    // Suppress the vanilla right-click ONLY while easy-place is actually targeting a shell cell,
+    // so our tick handler owns that placement (no double-place) and you can spam right-click on
+    // the shell. When you're aiming away from the shell — or too far from it — vanilla use is
+    // left alone, so normal placement/interaction works everywhere else.
+    @SubscribeEvent
+    public static void onUseInteraction(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isUseItem()) {
+            return;
+        }
+        if (Config.SPHERE_ENABLED.get() && Config.SPHERE_EASY_PLACE.get()
+                && SphereEasyPlace.isTargetingShell(Minecraft.getInstance())) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
         }
     }
 
@@ -128,6 +161,19 @@ public final class ClientGameEvents {
         }
         if (beaconOn) {
             BeaconOverlayRenderer.render(pose, lines, cam, BeaconScanner.snapshot());
+        }
+        // Easy-place preview: recompute the crosshair target from the render camera (kept in
+        // sync with what placement will use), and highlight the exact cell it would fill.
+        if (sphereOn && Config.SPHERE_EASY_PLACE.get() && player != null) {
+            BlockPos tp = SphereEasyPlace.updatePreview(mc);
+            if (tp != null) {
+                AABB tbox = new AABB(tp.getX(), tp.getY(), tp.getZ(),
+                        tp.getX() + 1.0, tp.getY() + 1.0, tp.getZ() + 1.0);
+                ShapeRenderer.renderShape(pose, lines, Shapes.create(tbox),
+                        -cam.x, -cam.y, -cam.z, 0xFF00FF00, 2.0f);
+            }
+        } else {
+            SphereEasyPlace.clearPreview();
         }
         buffers.endBatch();
 

@@ -34,6 +34,10 @@ public final class Keybinds {
     public static final KeyMapping TOGGLE_BEACON = new KeyMapping(
             "key.bbox.toggle_beacon", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
 
+    /** Toggle sphere easy-place mode (then right-click places onto the shell). */
+    public static final KeyMapping TOGGLE_SPHERE_PLACE = new KeyMapping(
+            "key.bbox.toggle_sphere_place", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
+
     public static final KeyMapping OPEN_CONFIG = new KeyMapping(
             "key.bbox.open_config", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6, CATEGORY);
 

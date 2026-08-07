@@ -7,6 +7,7 @@
   "key.bbox.toggle_light": "Toggle Light Overlay",
   "key.bbox.toggle_spawner": "Toggle Spawner Overlay",
   "key.bbox.toggle_beacon": "Toggle Beacon Range Overlay",
+  "key.bbox.toggle_sphere_place": "Toggle Sphere Easy Place",
   "key.bbox.open_config": "Open Config Menu",
 
   "bbox.configuration.title": "Bounding Box Outlines",
@@ -32,6 +33,7 @@
   "bbox.configuration.outlineMode": "Outline Detail",
   "bbox.configuration.labelMode": "Label Detail",
   "bbox.configuration.radius": "Radius",
+  "bbox.configuration.easyPlace": "Easy Place (right-click builds shell)",
   "bbox.configuration.style": "Shape Style (lines / blocks / both)",
   "bbox.configuration.segments": "Wireframe Density",
   "bbox.configuration.blockDrawDistance": "Block Shell Draw Distance",

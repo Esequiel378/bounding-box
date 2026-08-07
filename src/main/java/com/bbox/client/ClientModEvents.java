@@ -25,6 +25,7 @@ public final class ClientModEvents {
         event.register(Keybinds.TOGGLE_LIGHT);
         event.register(Keybinds.TOGGLE_SPAWNER);
         event.register(Keybinds.TOGGLE_BEACON);
+        event.register(Keybinds.TOGGLE_SPHERE_PLACE);
         event.register(Keybinds.OPEN_CONFIG);
     }
 
