@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-08-08
+
 ### Added
 - **Persistent sphere lock** — the spawn sphere's locked center (and the lock flag) is
   saved to `config/bbox-sphere-lock.json` and restored on the next login, so a pinned
